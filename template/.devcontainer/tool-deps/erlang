@@ -1,0 +1,12 @@
+# Source: https://github.com/asdf-vm/asdf-erlang#before-asdf-install
+# Erlang is built from source via kerl. The asdf-erlang README lists
+# per-distro deps but not Alpine specifically. These are the Alpine
+# equivalents of the common requirements (build tools, terminal,
+# ssl, ODBC) based on the Ubuntu/Debian/Arch reference lists.
+autoconf
+automake
+dpkg-dev
+libstdc++
+ncurses-dev
+openssl-dev
+perl

@@ -1,0 +1,10 @@
+# Source: https://github.com/pyenv/pyenv/wiki#suggested-build-environment
+# Alpine Linux section. Python is built from source via python-build (pyenv).
+libffi-dev
+openssl-dev
+bzip2-dev
+zlib-dev
+xz-dev
+readline-dev
+sqlite-dev
+zstd-dev

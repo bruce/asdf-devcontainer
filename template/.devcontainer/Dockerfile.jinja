@@ -1,0 +1,71 @@
+FROM alpine:latest
+
+ARG ASDF_VERSION=latest
+ARG TARGETARCH
+
+# Install base dependencies required by asdf and general build tools
+RUN apk add --no-cache \
+    bash \
+    curl \
+    git \
+    coreutils \
+    grep \
+    sed \
+    unzip \
+    tar \
+    gzip \
+    xz \
+    build-base \
+    linux-headers{% if extra_packages %} \
+    {{ extra_packages }}{% endif %}
+
+# Install asdf (Go-based, v0.16+)
+RUN set -eux; \
+    if [ "$ASDF_VERSION" = "latest" ]; then \
+        ASDF_VERSION=$(curl -fsSL https://api.github.com/repos/asdf-vm/asdf/releases/latest | grep '"tag_name"' | sed -E 's/.*"v?([^"]+)".*/\1/'); \
+    fi; \
+    case "${TARGETARCH}" in \
+        amd64) ARCH="amd64" ;; \
+        arm64) ARCH="arm64" ;; \
+        *) echo "Unsupported architecture: ${TARGETARCH}" && exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/asdf-vm/asdf/releases/download/v${ASDF_VERSION}/asdf-v${ASDF_VERSION}-linux-${ARCH}.tar.gz" \
+        -o /tmp/asdf.tar.gz && \
+    tar -xzf /tmp/asdf.tar.gz -C /usr/local/bin && \
+    rm /tmp/asdf.tar.gz && \
+    asdf version
+
+# Copy .tool-versions and per-tool dependency manifests
+COPY .tool-versions /root/.tool-versions
+COPY .devcontainer/tool-deps/ /root/.tool-deps/
+
+SHELL ["/bin/bash", "-c"]
+
+# Install tool-specific system dependencies
+RUN set -euo pipefail && \
+    cd /root && \
+    all_deps=""; \
+    while read -r plugin; do \
+        if [ -f ".tool-deps/$plugin" ]; then \
+            deps=$(grep -v '^\s*#' ".tool-deps/$plugin" | grep -v '^\s*$' | tr '\n' ' '); \
+            all_deps="$all_deps $deps"; \
+        fi; \
+    done < <(awk '!/^[[:space:]]*#/ && NF {print $1}' .tool-versions); \
+    if [ -n "$(echo "$all_deps" | xargs)" ]; then \
+        apk add --no-cache $all_deps; \
+    fi
+
+# Add asdf plugins
+RUN set -euo pipefail && \
+    cd /root && \
+    awk '!/^[[:space:]]*#/ && NF {print $1}' .tool-versions | while read -r plugin; do \
+        asdf plugin add "$plugin" 2>/dev/null || true; \
+    done
+
+# Install tools and reshim
+RUN set -euo pipefail && \
+    cd /root && \
+    asdf install && \
+    asdf reshim
+
+ENV PATH="/root/.asdf/shims:${PATH}"

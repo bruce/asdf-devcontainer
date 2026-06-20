@@ -1,0 +1,11 @@
+# Source: https://github.com/rbenv/ruby-build/wiki#alpine-linux
+# Ruby is built from source via ruby-build.
+patch
+bzip2
+libffi-dev
+openssl-dev
+ncurses-dev
+gdbm-dev
+zlib-dev
+readline-dev
+yaml-dev
